@@ -92,6 +92,27 @@ Considerando `n` produtos, cadastrar no fim custa **O(1)**. Buscar, listar e cal
 
 ## Roteiro de demonstração
 
+### Slides animados
+
+Abra [A3-Slides-Animados.html](A3-Slides-Animados.html) em um navegador. O arquivo funciona sem servidor. Use as setas do teclado para avançar ou voltar, **Repetir animação** nos slides interativos e **Auto** para deixar os slides rodando. Nos slides **3 e 4**, acompanhe a inserção e a busca na lista. Nos slides **6 a 8**, veja a entrada de um bloco, a mudança de topo e a remoção da compra de soro. O [PDF](A3-Apresentacao-Farmacia.pdf) contém os mesmos 11 slides para leitura ou impressão.
+
+### Reprodução automática
+
+Para deixar a demonstração rodando durante a apresentação, compile o JAR e inicie uma sessão separada na porta 8081:
+
+```sh
+mvn clean package
+java -Dcompras.demo=true -Dcompras.porta=8081 -jar target/lista-de-compras-1.0.0.jar --web
+```
+
+Abra [127.0.0.1:8081](http://127.0.0.1:8081/) em uma aba. O painel abre em tema escuro. Use **Tema claro** no cabeçalho para alternar. A demonstração tem 18 etapas, com 8,5 segundos por etapa, e volta à lista vazia para repetir o exemplo. Use **Pausar**, **Retomar** ou avance manualmente. Com a preferência por movimento reduzido ativa, o exemplo começa pausado. O reinício automático só atua no processo de demonstração.
+
+O guia começa vazio e adiciona curativo, soro e algodão separadamente. Em cada inserção, o nó novo aparece no fim e o painel explica como o campo `próximo` muda; o último nó aponta para `null`. Depois, define os mínimos, demonstra compras, consumo e desfazer, e cadastra gaze estéril para mostrar uma entrada, uma compra, uma saída e a restauração do saldo. Compare as unidades pendentes, o estoque, o aviso de reposição, o gasto e o topo da pilha nos quadros de cada etapa.
+
+Na apresentação, use os slides para explicar a lista e a pilha. Depois, passe para o painel para mostrar o efeito das operações. Nos slides 6 a 8, a sequência da pilha acompanha as compras de curativo e soro.
+
+### Reprodução manual
+
 Para ensaiar, clique em **Ver demonstração passo a passo**. O guia começa com a lista vazia, cadastra três produtos e aplica cada compra, saída e desfazer quando você avança. Os destaques mostram as mudanças no plano de compras, no estoque, no gasto e no topo da pilha. As operações usam o mesmo estado do painel.
 
 Para começar no ponto mostrado no slide de demonstração, clique em **Carregar exemplo pronto**. O painel abre com três produtos e duas compras registradas:

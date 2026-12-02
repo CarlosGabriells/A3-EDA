@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f5fa">
+  <meta name="theme-color" content="#101513">
   <title>Farmácia | Compras e estoque</title>
   <link rel="stylesheet" href="/painel.css">
   <script src="/painel.js" defer></script>
@@ -13,7 +13,10 @@
   <header class="topo">
     <div class="moldura topo-interno">
       <div class="marca"><span class="marca-icone" aria-hidden="true"></span><span>Farmácia</span></div>
-      <span class="sessao"><span aria-hidden="true"></span>Sessão em memória</span>
+      <div class="topo-acoes">
+        <span class="sessao"><span aria-hidden="true"></span>Sessão em memória</span>
+        <button id="tema" class="botao tema" type="button">Tema claro</button>
+      </div>
     </div>
   </header>
   <main id="conteudo" class="moldura">
@@ -40,9 +43,17 @@
         </div>
         <button id="fechar-guia" class="botao simples" type="button">Fechar guia</button>
       </header>
+      <aside id="lista-aula" class="lista-aula" aria-live="polite" hidden>
+        <strong id="lista-aula-titulo"></strong>
+        <p id="lista-aula-texto"></p>
+      </aside>
+      <progress id="guia-barra" class="guia-barra" aria-label="Progresso da demonstração"></progress>
       <div id="guia-valores" class="guia-valores" aria-label="Mudanças da etapa"></div>
+      <div id="guia-estruturas"></div>
       <footer class="guia-rodape">
         <p id="guia-erro" role="alert" hidden></p>
+        <span id="guia-reproducao" class="guia-rotulo" role="status" hidden></span>
+        <button id="pausar-guia" class="botao simples" type="button" hidden>Pausar</button>
         <button id="avancar-guia" class="botao primaria" type="button">Cadastrar os produtos</button>
       </footer>
     </section>
@@ -70,16 +81,21 @@
         <div id="lista-produtos" class="lista-produtos"></div>
       </section>
 
-      <aside class="painel estruturas" aria-labelledby="titulo-estruturas">
+      <aside id="estruturas" class="painel estruturas" aria-labelledby="titulo-estruturas">
         <header class="painel-titulo"><div><h2 id="titulo-estruturas">Estruturas em memória</h2><p>Acompanhe o efeito de cada operação.</p></div></header>
         <section class="estrutura" aria-labelledby="titulo-lista">
           <div class="estrutura-titulo"><h3 id="titulo-lista">Lista encadeada</h3><span>Ordem de cadastro</span></div>
-          <ol id="nos" class="nos" aria-label="Nós do primeiro ao último"></ol>
+          <p class="lista-legenda">Cada nó guarda um produto e aponta para o próximo.</p>
+          <ol id="nos" class="nos" aria-label="Nós do primeiro ao último" aria-live="polite"></ol>
+          <p class="fim-lista" id="fim-lista" hidden>Fim da lista · null</p>
           <p class="vazio" id="lista-vazia">Os nós aparecem aqui ao cadastrar produtos.</p>
         </section>
         <section class="estrutura" aria-labelledby="titulo-pilha">
           <div class="estrutura-titulo"><h3 id="titulo-pilha">Pilha de movimentações</h3><span>Mais recente no topo</span></div>
-          <ol id="pilha" class="pilha" aria-label="Movimentações da mais recente à mais antiga"></ol>
+          <div id="visual-pilha" class="visual-pilha">
+            <ol id="pilha" class="pilha" aria-label="Movimentações da mais recente à mais antiga"></ol>
+            <p class="base-pilha" id="base-pilha" hidden>BASE · null</p>
+          </div>
           <p class="vazio" id="pilha-vazia">A pilha recebe compras, entradas e saídas.</p>
           <button type="button" class="botao desfazer" id="desfazer" disabled><span aria-hidden="true">↶</span> Desfazer última movimentação</button>
         </section>

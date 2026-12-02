@@ -3,6 +3,8 @@
 const porId = id => document.getElementById(id);
 const moeda = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
 const editor = porId("editor");
+const estruturas = porId("estruturas");
+const painelDeTrabalho = estruturas.parentElement;
 const formulario = porId("formulario");
 const campoQuantidade = porId("quantidade");
 const campoPreco = porId("preco");
@@ -30,15 +32,29 @@ let acao = "cadastrar";
 let filtro = "todos";
 let enviando = false;
 let etapaGuia = -1;
+let pausado = false;
+let timerGuia;
+const INTERVALO_GUIA = 8500;
 
 const roteiroGuia = [
-    { titulo: "A farmácia começa vazia", texto: "Primeiro vamos dizer o que a farmácia quer comprar. Cada cadastro cria um nó na lista.", botao: "Cadastrar os produtos", rota: "preparar-exemplo" },
+    { titulo: "A farmácia começa vazia", texto: "Vamos montar a lista de compras em tempo real. Cada clique cadastra um produto e cria um nó novo no fim da lista.", botao: "Adicionar curativo adesivo", rota: "cadastrar", dados: { nome: "Curativo adesivo", quantidade: 5, preco: "10.50" }, lista: ["Primeiro nó", "O curativo é o primeiro dado da lista. O campo próximo vale null, porque ainda não existe outro nó."] },
+    { titulo: "O soro é ligado ao curativo", texto: "O soro entra depois do curativo. A ordem dos nós acompanha a ordem em que os produtos foram cadastrados.", botao: "Adicionar soro fisiológico", rota: "cadastrar", dados: { nome: "Soro fisiológico", quantidade: 3, preco: "5.20" }, foco: 1, lista: ["A lista ganhou um nó", "O próximo do curativo agora aponta para o soro. Como o soro é o último, o próximo dele continua null."] },
+    { titulo: "O algodão fecha a lista", texto: "Mais um cadastro acrescenta o algodão ao fim, sem mover curativo ou soro.", botao: "Adicionar algodão", rota: "cadastrar", dados: { nome: "Algodão", quantidade: 2, preco: "18.90" }, foco: 2, lista: ["A ligação foi atualizada", "O próximo do soro passa a apontar para o algodão. O algodão termina a lista com próximo = null."] },
+    { titulo: "Definir o mínimo do curativo", texto: "O estoque mínimo avisa quando é hora de comprar. Configurá-lo não muda a lista nem cria uma movimentação.", botao: "Definir mínimo de 3", rota: "minimo", produto: 0, dados: { quantidade: 3 } },
+    { titulo: "Definir o mínimo do soro", texto: "O mínimo de 2 unidades é uma referência de reposição. Os três nós continuam na mesma ordem.", botao: "Definir mínimo de 2", rota: "minimo", produto: 1, dados: { quantidade: 2 } },
+    { titulo: "Definir o mínimo do algodão", texto: "O algodão terá mínimo de 1 unidade. Nenhum desses parâmetros é uma compra ou entrada de estoque.", botao: "Definir mínimo de 1", rota: "minimo", produto: 2, dados: { quantidade: 1 } },
     { titulo: "Os produtos entraram no plano", texto: "O plano pede 5 curativos a R$ 10,50 cada. Como nenhuma compra ocorreu, o estoque e o gasto continuam zerados.", botao: "Comprar 2 curativos", rota: "comprar", produto: 0, dados: { quantidade: 2, preco: "11.20" } },
     { titulo: "A compra foi parcial", texto: "Entraram 2 curativos a R$ 11,20 cada. Ainda faltam 3, e a compra de curativo virou o topo da pilha.", botao: "Comprar todo o soro", rota: "comprar-tudo", produto: 1, dados: { preco: "4.90" } },
-    { titulo: "O soro virou o novo topo", texto: "As 3 unidades de soro custaram R$ 14,70. O gasto total chegou a R$ 37,10 e as duas compras ficaram na pilha.", botao: "Retirar 1 curativo", rota: "saida", produto: 0, dados: { quantidade: 1 } },
+    { titulo: "O soro virou o novo topo", texto: "As 3 unidades de soro custaram R$ 14,70. O gasto total chegou a R$ 37,10 e as duas compras ficaram na pilha.", foco: 1, botao: "Retirar 1 curativo", rota: "saida", produto: 0, dados: { quantidade: 1 } },
     { titulo: "A saída alterou o estoque", texto: "O saldo do curativo caiu para 1. A farmácia quer manter pelo menos 3, então o painel sugere repor 2. O gasto continua igual.", botao: "Desfazer a saída", rota: "desfazer" },
     { titulo: "A pilha voltou ao topo anterior", texto: "O curativo voltou a ter 2 unidades. A compra de soro reapareceu no topo e pode ser desfeita agora.", botao: "Desfazer a compra de soro", rota: "desfazer" },
-    { titulo: "O soro voltou a ficar pendente", texto: "A pilha removeu a compra de soro e restaurou o saldo e o gasto anteriores. A compra de curativo continua registrada.", botao: "Concluir demonstração" },
+    { titulo: "O soro voltou a ficar pendente", texto: "A pilha removeu a compra de soro e restaurou o saldo e o gasto anteriores. A compra de curativo continua registrada.", foco: 1, botao: "Cadastrar gaze estéril", rota: "cadastrar", dados: { nome: "Gaze estéril", quantidade: 4, preco: "8.00" } },
+    { titulo: "A gaze entra no fim da lista", texto: "O plano ganhou 4 unidades de gaze a R$ 8,00 cada. O cadastro cria um nó na lista, mas a pilha continua igual porque ainda não houve movimentação de estoque.", foco: 3, botao: "Definir mínimo de 3", rota: "minimo", produto: 3, dados: { quantidade: 3 } },
+    { titulo: "O mínimo revela a falta de gaze", texto: "A quantidade mínima é uma referência de reposição. Com saldo zero e mínimo de 3, faltam 3 unidades. Configurar o mínimo não entra na pilha.", foco: 3, botao: "Dar entrada em 2 gazes", rota: "entrada", produto: 3, dados: { quantidade: 2 } },
+    { titulo: "Uma entrada abastece sem gerar gasto", texto: "As 2 gazes já estavam disponíveis e entraram no estoque. O saldo subiu para 2, mas o gasto segue em R$ 22,40 e o plano ainda tem 4 gazes pendentes.", foco: 3, botao: "Comprar 1 gaze", rota: "comprar", produto: 3, dados: { quantidade: 1, preco: "8.50" } },
+    { titulo: "A compra alcança o estoque mínimo", texto: "Mais 1 gaze a R$ 8,50 leva o saldo a 3 e o gasto a R$ 30,90. O aviso de reposição some. A compra também reduz as gazes pendentes de 4 para 3.", foco: 3, botao: "Retirar 2 gazes", rota: "saida", produto: 3, dados: { quantidade: 2 } },
+    { titulo: "O consumo reabre o aviso", texto: "Com a saída de 2 gazes, o saldo passa de 3 para 1 e a reposição volta a indicar 2. O gasto e as quantidades do plano permanecem iguais.", foco: 3, botao: "Desfazer a saída da gaze", rota: "desfazer" },
+    { titulo: "Desfazer restaura o estoque", texto: "O bloco da saída deixa a pilha. O saldo volta para 3, a falta de gaze desaparece e a compra de gaze reassume o topo.", foco: 3, botao: "Concluir demonstração" },
 ];
 
 function elemento(tag, classe, texto) {
@@ -132,29 +148,95 @@ function desenharProdutos(alterado = null) {
     lista.replaceChildren(...produtos.map(produto => desenharProduto(produto, alterado)));
 }
 
+function animarSaida(visual, no, caixa, caixaVisual) {
+    const copia = no.cloneNode(true);
+    copia.classList.add("pilha-saindo");
+    copia.setAttribute("aria-hidden", "true");
+    copia.style.top = (caixa.top - caixaVisual.top) + "px";
+    visual.append(copia);
+    const movimento = copia.animate([
+        { opacity: 1, transform: "translateY(0)" },
+        { opacity: 0, transform: "translateY(-30px)" },
+    ], { duration: 440, easing: "ease-in" });
+    movimento.onfinish = () => copia.remove();
+    movimento.oncancel = () => copia.remove();
+}
+
+function desenharPilha(pilhaMudou) {
+    const visual = porId("visual-pilha");
+    const pilha = porId("pilha");
+    const animar = pilhaMudou && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const anteriores = new Map();
+    if (animar) {
+        for (const no of pilha.children) {
+            anteriores.set(no.dataset.movimento, { no, caixa: no.getBoundingClientRect() });
+        }
+    }
+    const caixaVisual = visual.getBoundingClientRect();
+    const sequencias = new Set(estado.movimentos.map(movimento => movimento.sequencia));
+    if (animar) {
+        const antigoTopo = anteriores.values().next().value;
+        if (antigoTopo && !sequencias.has(antigoTopo.no.dataset.movimento)) {
+            animarSaida(visual, antigoTopo.no, antigoTopo.caixa, caixaVisual);
+        }
+    }
+    pilha.replaceChildren(...estado.movimentos.map((movimento, indice) => {
+        const no = elemento("li", "bloco-pilha");
+        no.dataset.movimento = movimento.sequencia;
+        if (indice === 0) no.append(elemento("span", "etiqueta-topo", "TOPO"));
+        const dados = elemento("div", "conteudo-pilha");
+        dados.append(elemento("strong", "", movimento.tipo + " de " + movimento.produto),
+            elemento("span", "", movimento.quantidade + " un."));
+        no.append(dados);
+        return no;
+    }));
+    porId("base-pilha").hidden = estado.movimentos.length === 0;
+    porId("pilha-vazia").hidden = estado.movimentos.length > 0;
+
+    if (animar) {
+        for (const no of pilha.children) {
+            const anterior = anteriores.get(no.dataset.movimento);
+            const distancia = anterior ? anterior.caixa.top - no.getBoundingClientRect().top : -26;
+            if (distancia || !anterior) {
+                no.animate([
+                    { transform: "translateY(" + distancia + "px)", opacity: anterior ? 1 : 0 },
+                    { transform: "translateY(0)", opacity: 1 },
+                ], { duration: 450, delay: anterior ? 0 : 90, easing: "ease-out" });
+            }
+        }
+    }
+}
+
 function desenharEstruturas(alterado, pilhaMudou) {
     const lista = porId("nos");
-    const pilha = porId("pilha");
+    const codigosAnteriores = new Set(Array.from(lista.children, no => no.dataset.codigo));
+    const caudaAnterior = lista.lastElementChild?.dataset.codigo;
+    const produtoNovo = estado.produtos.some(produto => !codigosAnteriores.has(produto.codigo));
     lista.replaceChildren(...estado.produtos.map((produto, indice) => {
-        const no = elemento("li", produto.codigo === alterado ? "no atualizado" : "no");
+        const classe = !codigosAnteriores.has(produto.codigo) ? "no no-novo" :
+            produto.codigo === alterado ? "no atualizado" : "no";
+        const no = elemento("li", classe);
+        no.dataset.codigo = produto.codigo;
+        const cartao = elemento("div", "no-cartao");
+        const dado = elemento("div", "no-dado");
+        if (indice === 0) dado.append(elemento("small", "no-cabeca", "HEAD · INÍCIO"));
+        dado.append(elemento("small", "", "DADO"));
         const botao = elemento("button", "", produto.nome);
         botao.type = "button";
         botao.disabled = etapaGuia >= 0;
-        if (indice === 0) botao.append(elemento("small", "", "INÍCIO"));
         botao.addEventListener("click", () => abrirEditor(produto));
-        no.append(botao);
+        dado.append(botao);
+        const proximo = elemento("div", "no-proximo");
+        proximo.append(elemento("small", "", "PRÓXIMO"));
+        proximo.append(elemento("strong", "", estado.produtos[indice + 1]?.nome ?? "null"));
+        cartao.append(dado, proximo);
+        no.append(cartao);
+        if (produtoNovo && produto.codigo === caudaAnterior) no.classList.add("no-ponteiro-atualizado");
         return no;
     }));
     porId("lista-vazia").hidden = estado.produtos.length > 0;
-
-    pilha.replaceChildren(...estado.movimentos.map((movimento, indice) => {
-        const no = elemento("li", pilhaMudou && indice === 0 ? "atualizado" : "");
-        const titulo = movimento.tipo + " de " + movimento.produto;
-        const rotulo = indice === 0 ? "Topo · " + titulo : titulo;
-        no.append(elemento("span", "", rotulo), elemento("span", "", movimento.quantidade + " un."));
-        return no;
-    }));
-    porId("pilha-vazia").hidden = estado.movimentos.length > 0;
+    porId("fim-lista").hidden = estado.produtos.length === 0;
+    desenharPilha(pilhaMudou);
     porId("desfazer").disabled = etapaGuia >= 0 || estado.movimentos.length === 0;
     porId("exemplo").disabled = etapaGuia >= 0 || estado.produtos.length > 0;
     porId("exemplo").title = estado.produtos.length > 0 ? "Disponível com a lista vazia" : "Abre com duas compras já registradas";
@@ -170,17 +252,28 @@ function topoDoEstado(fotografia) {
 
 function desenharGuia(anterior) {
     const etapa = roteiroGuia[etapaGuia];
-    porId("guia-progresso").textContent = "Etapa " + etapaGuia + " de " + (roteiroGuia.length - 1);
+    porId("guia-progresso").textContent = "Etapa " + (etapaGuia + 1) + " de " + roteiroGuia.length;
+    porId("guia-barra").max = roteiroGuia.length;
+    porId("guia-barra").value = etapaGuia + 1;
     porId("titulo-guia").textContent = etapa.titulo;
     porId("guia-explicacao").textContent = etapa.texto;
-    porId("avancar-guia").textContent = etapa.botao;
+    porId("lista-aula").hidden = !etapa.lista;
+    if (etapa.lista) {
+        porId("lista-aula-titulo").textContent = etapa.lista[0];
+        porId("lista-aula-texto").textContent = etapa.lista[1];
+    }
+    porId("avancar-guia").textContent = estado.demo && !etapa.rota ? "Reiniciar o exemplo" : etapa.botao;
 
-    const indiceProduto = etapaGuia === 3 || etapaGuia === 6 ? 1 : 0;
+    const indiceProduto = etapa.foco ?? 0;
     const produto = estado.produtos[indiceProduto];
-    const saldoAnterior = anterior.produtos[indiceProduto]?.estoque ?? 0;
+    const produtoAnterior = anterior.produtos[indiceProduto];
+    const saldoAnterior = produtoAnterior?.estoque ?? 0;
     const linhas = [
-        ["Plano de compras", anterior.produtos.length + " produtos", estado.produtos.length + " produtos"],
+        ["Plano de compras", produtoAnterior ? produtoAnterior.pendente + " un. pendentes" : "Sem item no plano",
+            produto ? produto.pendente + " un. pendentes" : "Sem item no plano"],
         [produto ? "Estoque · " + produto.nome : "Estoque", saldoAnterior + " un.", (produto?.estoque ?? 0) + " un."],
+        ["Reposição do item", produtoAnterior?.repor ? produtoAnterior.repor + " un. a repor" : "Sem aviso",
+            produto?.repor ? produto.repor + " un. a repor" : "Sem aviso"],
         ["Gasto acumulado", moeda.format(anterior.gasto), moeda.format(estado.gasto)],
         ["Topo da pilha", topoDoEstado(anterior), topoDoEstado(estado)],
     ];
@@ -198,14 +291,30 @@ function fecharGuia() {
     if (enviando) return;
     etapaGuia = -1;
     porId("guia").hidden = true;
+    painelDeTrabalho.append(estruturas);
     atualizar({ ...estado, alterado: null }, false);
     (porId("abrir-guia").disabled ? porId("novo") : porId("abrir-guia")).focus();
 }
 
-async function avancarGuia() {
+function agendarGuia() {
+    clearTimeout(timerGuia);
+    if (estado.demo && !pausado) {
+        timerGuia = setTimeout(() => avancarGuia(true), INTERVALO_GUIA);
+    }
+}
+
+function definirPausa(valor) {
+    pausado = valor;
+    porId("pausar-guia").textContent = pausado ? "Retomar" : "Pausar";
+    porId("guia-reproducao").textContent = pausado ? "Demonstração pausada" : "Reprodução automática";
+    agendarGuia();
+}
+
+async function avancarGuia(automatico = false) {
     if (enviando || etapaGuia < 0) return;
+    clearTimeout(timerGuia);
     const etapa = roteiroGuia[etapaGuia];
-    if (!etapa.rota) {
+    if (!etapa.rota && !estado.demo) {
         fecharGuia();
         return;
     }
@@ -217,18 +326,20 @@ async function avancarGuia() {
         const anterior = estado;
         const dados = { ...etapa.dados };
         if (etapa.produto !== undefined) dados.codigo = estado.produtos[etapa.produto].codigo;
-        const novoEstado = await requisitar(etapa.rota, dados);
-        etapaGuia++;
-        atualizar(novoEstado, true);
-        desenharGuia(anterior);
-        porId("titulo-guia").focus({ preventScroll: true });
+        const novoEstado = await requisitar(etapa.rota ?? "reiniciar-demo", dados);
+        etapaGuia = etapa.rota ? etapaGuia + 1 : 0;
+        atualizar(novoEstado, ["comprar", "comprar-tudo", "entrada", "saida", "desfazer"].includes(etapa.rota));
+        desenharGuia(etapa.rota ? anterior : novoEstado);
+        if (!automatico) porId("avancar-guia").focus({ preventScroll: true });
     } catch (erro) {
+        if (estado.demo) definirPausa(true);
         porId("guia-erro").textContent = erro.message;
         porId("guia-erro").hidden = false;
     } finally {
         enviando = false;
         porId("avancar-guia").disabled = false;
         porId("fechar-guia").disabled = false;
+        agendarGuia();
     }
 }
 
@@ -322,17 +433,36 @@ async function enviar(caminho, dados, sucesso, noEditor = false) {
 }
 
 porId("novo").addEventListener("click", () => abrirEditor());
-porId("abrir-guia").addEventListener("click", () => {
+
+function aplicarTema(claro) {
+    document.documentElement.dataset.tema = claro ? "claro" : "escuro";
+    porId("tema").textContent = claro ? "Tema escuro" : "Tema claro";
+    document.querySelector('meta[name="theme-color"]').content = claro ? "#f3f6f2" : "#101513";
+}
+
+aplicarTema(new URLSearchParams(location.search).get("tema") === "claro");
+porId("tema").addEventListener("click", () => {
+    const claro = document.documentElement.dataset.tema !== "claro";
+    aplicarTema(claro);
+    const url = new URL(location.href);
+    if (claro) url.searchParams.set("tema", "claro");
+    else url.searchParams.delete("tema");
+    history.replaceState(null, "", url);
+});
+function abrirGuia() {
     if (!estado || enviando || estado.produtos.length) return;
     etapaGuia = 0;
     mensagem("");
     porId("guia-erro").hidden = true;
     porId("guia").hidden = false;
+    porId("guia-estruturas").append(estruturas);
     desenharEstruturas(null, false);
     desenharGuia(estado);
     porId("titulo-guia").focus();
-});
-porId("avancar-guia").addEventListener("click", avancarGuia);
+}
+porId("abrir-guia").addEventListener("click", abrirGuia);
+porId("avancar-guia").addEventListener("click", () => avancarGuia());
+porId("pausar-guia").addEventListener("click", () => definirPausa(!pausado));
 porId("fechar-guia").addEventListener("click", fecharGuia);
 porId("operacao").addEventListener("change", evento => prepararCampos(evento.target.value));
 porId("fechar").addEventListener("click", () => editor.close());
@@ -356,5 +486,18 @@ for (const botao of document.querySelectorAll("button[data-filtro]")) {
     });
 }
 
-requisitar("estado").then(novoEstado => atualizar(novoEstado, false))
+requisitar("estado").then(async novoEstado => {
+    if (novoEstado.demo) {
+        novoEstado = await requisitar("reiniciar-demo", {});
+        document.body.dataset.demo = "true";
+        porId("fechar-guia").hidden = true;
+        porId("pausar-guia").hidden = false;
+        porId("guia-reproducao").hidden = false;
+    }
+    atualizar(novoEstado, false);
+    if (novoEstado.demo) {
+        abrirGuia();
+        definirPausa(matchMedia("(prefers-reduced-motion: reduce)").matches);
+    }
+})
     .catch(erro => mensagem(erro.message, true));

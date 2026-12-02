@@ -17,7 +17,12 @@ final class PainelCompras {
     private static final String JSON = "application/json; charset=utf-8";
     private static final int LIMITE_FORMULARIO = 4096;
 
-    private final ListaCompras lista = new ListaCompras();
+    private final boolean demonstracao;
+    private ListaCompras lista = new ListaCompras();
+
+    private PainelCompras(boolean demonstracao) {
+        this.demonstracao = demonstracao;
+    }
 
     static void iniciar() throws IOException {
         int porta = Integer.getInteger("compras.porta", 8080);
@@ -28,7 +33,7 @@ final class PainelCompras {
 
     static HttpServer criarServidor(int porta) throws IOException {
         HttpServer servidor = HttpServer.create(new InetSocketAddress("127.0.0.1", porta), 0);
-        PainelCompras painel = new PainelCompras();
+        PainelCompras painel = new PainelCompras(Boolean.getBoolean("compras.demo"));
         servidor.createContext("/", painel::atender);
         return servidor;
     }
@@ -101,8 +106,17 @@ final class PainelCompras {
             case "/api/desfazer" -> lista.desfazerUltimaMovimentacao();
             case "/api/exemplo" -> carregarExemplo();
             case "/api/preparar-exemplo" -> prepararExemplo().curativo();
+            case "/api/reiniciar-demo" -> reiniciarDemonstracao();
             default -> throw new IllegalArgumentException("Operação desconhecida.");
         };
+    }
+
+    private Produto reiniciarDemonstracao() {
+        if (!demonstracao) {
+            throw new IllegalArgumentException("O reinício está disponível no modo de demonstração.");
+        }
+        lista = new ListaCompras();
+        return null;
     }
 
     private Produto carregarExemplo() {
@@ -133,11 +147,12 @@ final class PainelCompras {
         lista.exibirSe(produto -> true, produto -> produtos.add(jsonProduto(produto)));
         StringJoiner movimentos = new StringJoiner(",", "[", "]");
         lista.visitarMovimentacoes(movimento -> movimentos.add("""
-                {"tipo":%s,"codigo":"%d","produto":%s,"quantidade":%d}""".formatted(
-                jsonTexto(movimento.tipo()), movimento.codigo(), jsonTexto(movimento.produto()), movimento.quantidade())));
+                {"sequencia":"%d","tipo":%s,"codigo":"%d","produto":%s,"quantidade":%d}""".formatted(
+                movimento.sequencia(), jsonTexto(movimento.tipo()), movimento.codigo(),
+                jsonTexto(movimento.produto()), movimento.quantidade())));
         return """
-                {"produtos":%s,"movimentos":%s,"estimado":"%s","gasto":"%s","pendente":"%s","alterado":%s}
-                """.formatted(produtos, movimentos, resumo.estimado().toPlainString(), resumo.gasto().toPlainString(),
+                {"demo":%s,"produtos":%s,"movimentos":%s,"estimado":"%s","gasto":"%s","pendente":"%s","alterado":%s}
+                """.formatted(demonstracao, produtos, movimentos, resumo.estimado().toPlainString(), resumo.gasto().toPlainString(),
                 resumo.pendente().toPlainString(), alterado == null ? "null" : jsonTexto(Long.toString(alterado.codigo())));
     }
 

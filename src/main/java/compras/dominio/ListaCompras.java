@@ -16,12 +16,13 @@ public final class ListaCompras {
     private final ListaEncadeada<Produto> produtos = new ListaEncadeada<>();
     private final PilhaEncadeada<Movimentacao> movimentacoes = new PilhaEncadeada<>();
     private long proximoCodigo = 1;
+    private long proximaMovimentacao = 1;
 
     private record Movimentacao(Produto produto, Produto.Estado anterior, MovimentoInfo info) {}
 
     public record Resumo(BigDecimal estimado, BigDecimal gasto, BigDecimal pendente) {}
 
-    public record MovimentoInfo(String tipo, long codigo, String produto, int quantidade) {}
+    public record MovimentoInfo(long sequencia, String tipo, long codigo, String produto, int quantidade) {}
 
     public Produto cadastrar(String nome, int quantidade, BigDecimal preco) {
         Produto produto = new Produto(proximoCodigo, nome, quantidade, preco);
@@ -97,7 +98,7 @@ public final class ListaCompras {
 
     private Produto movimentar(Produto produto, Produto.Estado novoEstado, String tipo, int quantidade) {
         // Só chega à pilha um estado validado. O nó guarda o produto para desfazer em O(1).
-        MovimentoInfo info = new MovimentoInfo(tipo, produto.codigo(), produto.nome(), quantidade);
+        MovimentoInfo info = new MovimentoInfo(proximaMovimentacao++, tipo, produto.codigo(), produto.nome(), quantidade);
         movimentacoes.empilhar(new Movimentacao(produto, produto.estado(), info));
         produto.aplicar(novoEstado);
         return produto;

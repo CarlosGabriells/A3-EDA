@@ -1,14 +1,45 @@
 # Painel A3
 
-## Direção visual
+## 0. Pesquisa e referências
 
-Painel de estoque da farmácia com fotografia editorial própria, fundo quase branco, títulos de alto contraste e destaque violeta. A leitura segue a ordem de uso: totais, lista de produtos e estruturas em memória.
+- Auditoria da tela existente: tema escuro roxo com vários tons de violeta, cartões uniformes, hierarquia baixa entre superfícies e uma introdução que cadastrava todos os produtos de uma vez.
+- WCAG 2.2: manter contraste mínimo de 4,5:1 para texto normal e foco claramente visível; rótulos e texto acompanham cores de estado.
+- Material Design: separar superfícies por luminosidade e reservar cores semânticas para ações e estados.
+- Nielsen Norman Group e beUI: usar animação breve para comunicar uma mudança real; respeitar movimento reduzido. A lista usa entrada incremental e revela o novo ponteiro do antigo último nó.
+- Referências consultadas: [WCAG 2.2](https://www.w3.org/TR/WCAG22/), [Material Design — color roles](https://m3.material.io/styles/color/the-color-system), [NN/g — animation in UX](https://www.nngroup.com/articles/animation-purpose-ux/), [beUI motion patterns](https://beui.dev/docs/motion-patterns).
 
-- Cores do painel: fundo `#f6f5fa`, superfícies brancas, texto `#211936`, texto secundário `#5c546e`, linhas `#e8e3f0`, ação `#5b37be`.
-- Tipografia local de sistema, com números tabulares para valores e quantidades. Títulos e ações ficam no início de cada seção.
-- A página controla a rolagem vertical. A lista e a demonstração ficam lado a lado quando há espaço. Em telas menores, a demonstração fica abaixo da lista.
-- Estados de estoque combinam texto e cor. Diálogos nativos mantêm o foco dentro do formulário. Mudanças de nó e topo têm realce de curta duração, respeitando a preferência por movimento reduzido.
+## 1. Direção visual
 
-## Referência de composição
+Painel de operação de farmácia com tema escuro neutro e verde mineral, tema claro opcional, uma fotografia editorial própria e âmbar reservado para reposição. As superfícies ficam progressivamente mais claras para separar fundo, cartões e elementos interativos. A demonstração orienta o olhar para cada mudança de estoque.
 
-A imagem original foi gerada para o tema de farmácia. O arranjo de lista e painel lateral segue os mecanismos de list-detail e switcher da referência local de layout. O desenho usa uma única página sem navegação redundante.
+## 2. Tokens
+
+- Escuro: fundo `#101513`, superfície `#191f1c`, superfície elevada `#222a26`, texto `#f1f5f2`, secundário `#b0bcb4`, contorno `#37443c`.
+- Claro: fundo `#f3f6f2`, superfície `#ffffff`, superfície elevada `#e9f0e9`, texto `#17231b`, secundário `#526256`, contorno `#d5dfd6`.
+- Ação: verde mineral `#82d9b3` no escuro e `#176c4a` no claro. Êxito usa a mesma família; reposição usa âmbar `#f0c47f`; erro usa vermelho acessível.
+- Tipografia de sistema, números tabulares, títulos com espaçamento mais fechado. Corpo com altura de linha confortável e largura limitada.
+- Espaçamento base de 4 px, painéis entre 16–24 px, controles com alvo mínimo de 40 px, raio 10 px nos controles e 16 px nos painéis.
+
+## 3. Layout e rolagem
+
+A página controla a rolagem vertical dentro de um limite de 1380 px. Resumo da farmácia vem antes da área operacional. Produtos ocupam a coluna principal; demonstração das estruturas acompanha o conteúdo em painel adjacente no desktop e empilha no celular. Nenhuma coluna fixa impede o acesso aos controles.
+
+## 4. Componentes e estados
+
+- Abertura com fotografia, mensagem concisa e chamadas para iniciar o guia ou cadastrar produto.
+- Indicadores com totais e hierarquia numérica, sem colocar cada métrica em uma torre excessiva.
+- Produto mostra quantidade do plano, estoque atual, progresso e necessidade de reposição por texto e cor.
+- Nó da lista tem os campos `dado` e `próximo`; o último exibe explicitamente `null`. No início da demonstração, cada cadastro é uma operação separada.
+- Pilha identifica topo e base. O comando desfazer acompanha o registro mais recente.
+- Foco de teclado com contorno de alto contraste, estados hover e pressionado e feedback de erro adjacente ao formulário.
+
+## 5. Movimento e acessibilidade
+
+- Inserção de nó: fade curto mais deslocamento de 8 px. A ligação do nó anterior atualiza junto; duração máxima de 450 ms. A animação mostra a causa e o resultado, sem repetir movimento decorativo.
+- Remoção da pilha: fade e deslocamento no eixo Y. Animações usam `transform` e `opacity` e não bloqueiam interação.
+- `prefers-reduced-motion` elimina deslocamentos, mantendo a ordem e a informação visível.
+- Controles têm área mínima de 40 px, foco visível, mensagens claras e estados que não dependem exclusivamente de cor. A demonstração pode avançar manualmente ou em reprodução automática.
+
+## 6. Referência de composição
+
+A imagem original foi gerada para o tema de farmácia. A organização list-detail e o painel lateral preservam os padrões de composição existentes, enquanto a paleta e a hierarquia são ajustadas para reduzir o peso do roxo e facilitar a leitura prolongada.
