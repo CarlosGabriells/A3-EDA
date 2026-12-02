@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f5fa">
+  <title>Farmácia | Compras e estoque</title>
+  <link rel="stylesheet" href="/painel.css">
+  <script src="/painel.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#conteudo">Pular para o conteúdo</a>
+  <header class="topo">
+    <div class="moldura topo-interno">
+      <div class="marca"><span class="marca-icone" aria-hidden="true"></span><span>Farmácia</span></div>
+      <span class="sessao"><span aria-hidden="true"></span>Sessão em memória</span>
+    </div>
+  </header>
+  <main id="conteudo" class="moldura">
+    <section class="abertura" aria-labelledby="titulo">
+      <div class="abertura-texto">
+        <p class="identificador">Estoque da farmácia</p>
+        <h1 id="titulo">Compras e estoque</h1>
+        <p id="descricao">Planeje as compras, registre movimentações e acompanhe o saldo de cada produto.</p>
+        <div class="acoes">
+          <button id="abrir-guia" class="botao destaque" type="button">Ver demonstração passo a passo</button>
+          <button id="novo" class="botao discreto" type="button"><span aria-hidden="true">＋</span> Novo produto</button>
+          <button id="exemplo" class="botao discreto" type="button" title="Abre com duas compras já registradas">Carregar exemplo pronto</button>
+        </div>
+      </div>
+      <div class="abertura-imagem" aria-hidden="true"></div>
+    </section>
+
+    <section id="guia" class="guia" aria-labelledby="titulo-guia" hidden>
+      <header class="guia-topo">
+        <div>
+          <p id="guia-progresso" class="guia-rotulo"></p>
+          <h2 id="titulo-guia" tabindex="-1"></h2>
+          <p id="guia-explicacao"></p>
+        </div>
+        <button id="fechar-guia" class="botao simples" type="button">Fechar guia</button>
+      </header>
+      <div id="guia-valores" class="guia-valores" aria-label="Mudanças da etapa"></div>
+      <footer class="guia-rodape">
+        <p id="guia-erro" role="alert" hidden></p>
+        <button id="avancar-guia" class="botao primaria" type="button">Cadastrar os produtos</button>
+      </footer>
+    </section>
+
+    <section class="indicadores" aria-label="Resumo da lista">
+      <div><span>Estimativa do plano</span><strong id="estimado">—</strong></div>
+      <div><span>Valor gasto</span><strong id="gasto">—</strong></div>
+      <div><span>Estimativa pendente</span><strong id="pendente">—</strong></div>
+      <div><span>Produtos abaixo do mínimo</span><strong id="reposicao">—</strong></div>
+    </section>
+
+    <p id="feedback" class="feedback" role="status" hidden></p>
+    <div class="area-trabalho">
+      <section class="painel produtos" aria-labelledby="titulo-produtos">
+        <header class="painel-titulo">
+          <div><h2 id="titulo-produtos">Produtos</h2><p id="contagem">Carregando lista…</p></div>
+          <label class="busca"><span class="leitura">Buscar produto ou código</span><input id="busca" type="search" placeholder="Nome ou código"></label>
+        </header>
+        <div class="filtros" role="group" aria-label="Filtrar produtos">
+          <button type="button" data-filtro="todos" aria-pressed="true">Todos</button>
+          <button type="button" data-filtro="pendentes" aria-pressed="false">Pendentes</button>
+          <button type="button" data-filtro="adquiridos" aria-pressed="false">Adquiridos</button>
+          <button type="button" data-filtro="repor" aria-pressed="false">A repor</button>
+        </div>
+        <div id="lista-produtos" class="lista-produtos"></div>
+      </section>
+
+      <aside class="painel estruturas" aria-labelledby="titulo-estruturas">
+        <header class="painel-titulo"><div><h2 id="titulo-estruturas">Estruturas em memória</h2><p>Acompanhe o efeito de cada operação.</p></div></header>
+        <section class="estrutura" aria-labelledby="titulo-lista">
+          <div class="estrutura-titulo"><h3 id="titulo-lista">Lista encadeada</h3><span>Ordem de cadastro</span></div>
+          <ol id="nos" class="nos" aria-label="Nós do primeiro ao último"></ol>
+          <p class="vazio" id="lista-vazia">Os nós aparecem aqui ao cadastrar produtos.</p>
+        </section>
+        <section class="estrutura" aria-labelledby="titulo-pilha">
+          <div class="estrutura-titulo"><h3 id="titulo-pilha">Pilha de movimentações</h3><span>Mais recente no topo</span></div>
+          <ol id="pilha" class="pilha" aria-label="Movimentações da mais recente à mais antiga"></ol>
+          <p class="vazio" id="pilha-vazia">A pilha recebe compras, entradas e saídas.</p>
+          <button type="button" class="botao desfazer" id="desfazer" disabled><span aria-hidden="true">↶</span> Desfazer última movimentação</button>
+        </section>
+      </aside>
+    </div>
+  </main>
+  <dialog id="editor" aria-labelledby="titulo-editor">
+    <form id="formulario">
+      <header class="editor-cabecalho">
+        <div><h2 id="titulo-editor">Novo produto</h2><p id="editor-detalhes" hidden></p></div>
+        <button class="fechar" type="button" id="fechar" aria-label="Fechar">×</button>
+      </header>
+      <label id="campo-operacao" hidden>Operação
+        <select id="operacao">
+          <option value="comprar">Registrar compra parcial</option>
+          <option value="comprar-tudo">Comprar todo o restante</option>
+          <option value="entrada">Registrar entrada avulsa</option>
+          <option value="saida">Registrar saída</option>
+          <option value="minimo">Definir estoque mínimo</option>
+          <option value="planejar">Atualizar planejamento</option>
+        </select>
+      </label>
+      <label id="campo-nome">Nome do produto<input id="nome" name="nome" maxlength="100" required></label>
+      <label id="campo-quantidade"><span id="rotulo-quantidade">Quantidade planejada</span><input id="quantidade" name="quantidade" type="number" inputmode="numeric" step="1" required></label>
+      <label id="campo-preco"><span id="rotulo-preco">Preço unitário estimado (R$)</span><input id="preco" name="preco" inputmode="decimal" pattern="[0-9]+([.,][0-9]{1,2})?" maxlength="32" required></label>
+      <p id="erro-formulario" role="alert" hidden></p>
+      <footer class="editor-acoes"><button type="button" id="cancelar" class="botao simples">Cancelar</button><button type="submit" class="botao primaria" id="confirmar">Cadastrar</button></footer>
+    </form>
+  </dialog>
+</body>
+</html>
