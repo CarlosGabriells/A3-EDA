@@ -18,6 +18,26 @@ button:disabled{opacity:.55;cursor:default}button[hidden]{display:none}
 #pagina{font-size:13px;min-width:54px;text-align:center}
 .lista-visual{left:5%;right:5%;top:32%;bottom:12%;display:grid;align-content:center;padding:3cqw 2.5cqw;background:#f6f3ee;color:#201630}
 .lista-busca{top:42%}
+.montagem-lista{left:5%;right:5%;top:31%;bottom:10%;display:grid;grid-template-rows:repeat(4,minmax(0,1fr)) auto;gap:.3cqw;padding:1cqw 2cqw .8cqw;background:#f6f3ee;color:#201630}
+.estado-lista{display:grid;grid-template-columns:22% minmax(0,1fr);gap:1.2cqw;align-items:center;padding:.25cqw 0;border-bottom:1px solid #dfd7e5;opacity:.42;transition:opacity 250ms ease,background-color 250ms ease}
+.estado-lista.revelado{opacity:1}
+.estado-lista.atual{background:#eee8f5}
+.estado-titulo{display:grid;gap:.2cqw}
+.estado-titulo strong{font-size:1.45cqw;color:#4b2d92}
+.estado-titulo small{font-size:1.1cqw;color:#594e66}
+.cadeia-lista{display:flex;align-items:center;gap:.55cqw;min-width:0}
+.head-lista{flex:0 0 4.8cqw;color:#4b2d92;font-size:1.15cqw;font-weight:bold}
+.seta-cadeia{flex:0 0 1cqw;color:#4b2d92;font-size:1.7cqw;font-weight:bold;text-align:center}
+.null-lista{flex:0 0 auto;color:#594e66;font-size:1.2cqw;font-weight:bold}
+.no-cadeia{display:grid;flex:1;min-width:0;gap:.2cqw;padding:.45cqw .55cqw;border:1px solid #d6cbdc;background:#fff;box-shadow:0 .22cqw 0 #ded5e8}
+.no-cadeia small{color:#594e66;font-size:.92cqw;line-height:1.1}
+.no-cadeia strong{overflow:hidden;color:#201630;font-size:1.25cqw;line-height:1.1;text-overflow:ellipsis;white-space:nowrap}
+.no-cadeia .proximo-cadeia{padding-top:.18cqw;border-top:1px solid #e6dfeb}
+.no-cadeia.atual{border-color:#4b2d92;background:#4b2d92}
+.no-cadeia.atual small,.no-cadeia.atual strong{color:#fff}
+.no-cadeia.atual .proximo-cadeia{border-color:#ffffff55}
+.resumo-cadeia{margin:0;color:#594e66;font-size:1.2cqw;line-height:1.25}
+.resumo-cadeia strong{color:#4b2d92}
 .trilho-lista{display:flex;justify-content:center;align-items:center;gap:1.2cqw}
 .no-slide{min-width:0;flex:1;position:relative;border:1px solid #d6cbdc;background:#fff;padding:1.2cqw .8cqw 1.3cqw 1.2cqw;box-shadow:0 .42cqw 0 #ded5e8}
 .no-slide span{display:block;color:#5532a8;font-size:1.3cqw;font-weight:bold}
@@ -80,6 +100,53 @@ function mover(no, quadros, duration, delay = 0) {
   return no.animate(quadros,{duration,delay,easing:"cubic-bezier(.25,.7,.3,1)",fill:"backwards"});
 }
 function lista(busca) {
+  if (!busca) {
+    const caixa=el("section","overlay montagem-lista");
+    caixa.setAttribute("aria-label","Montagem da lista encadeada em quatro etapas");
+    const legenda=el("p","resumo-cadeia","Acompanhe a criação de cada nó.");
+    legenda.setAttribute("role","status");
+    legenda.setAttribute("aria-live","polite");
+    const estados=[
+      {titulo:"00 · LISTA VAZIA",texto:"HEAD aponta para null",nos:[]},
+      {titulo:"01 · CURATIVO",texto:"O primeiro nó termina em null",nos:["Curativo"]},
+      {titulo:"02 · SORO",texto:"O próximo do Curativo aponta para Soro",nos:["Curativo","Soro"]},
+      {titulo:"03 · ALGODÃO",texto:"O próximo do Soro aponta para Algodão",nos:["Curativo","Soro","Algodão"]}
+    ];
+    const linhas=estados.map((estado,indice)=>{
+      const linha=el("div","estado-lista");
+      const rotulo=el("div","estado-titulo");
+      rotulo.append(el("strong","",estado.titulo),el("small","",estado.texto));
+      const cadeia=el("div","cadeia-lista");
+      cadeia.append(el("span","head-lista","HEAD"),el("span","seta-cadeia","→"));
+      estado.nos.forEach((nome,numero)=>{
+        const no=el("div",numero===estado.nos.length-1 && indice===3?"no-cadeia atual":"no-cadeia");
+        const proximo=estado.nos[numero+1]??"null";
+        no.append(el("small","","DADO"),el("strong","",nome),el("small","proximo-cadeia","PRÓXIMO · "+proximo));
+        cadeia.append(no,el("span","seta-cadeia","→"));
+      });
+      cadeia.append(el("span","null-lista","null"));
+      linha.append(rotulo,cadeia);
+      linha.setAttribute("aria-label",estado.titulo+". "+estado.texto);
+      caixa.append(linha);
+      return linha;
+    });
+    caixa.append(legenda);pal.append(caixa);
+    if(movimentoReduzido.matches){
+      linhas.forEach(linha=>linha.classList.add("revelado"));
+      linhas.at(-1).classList.add("atual");
+      legenda.textContent="Cada nó guarda um produto e a referência ao próximo. O último aponta para null; a lista usa a referência à cauda para cadastrar no fim em O(1).";
+    }else{
+      const idRastreio=rastreio;
+      linhas.forEach((linha,indice)=>setTimeout(()=>{
+        if(idRastreio!==rastreio)return;
+        linha.classList.add("revelado","atual");
+        if(indice>0)linhas[indice-1].classList.remove("atual");
+        legenda.textContent=estados[indice].titulo+". "+estados[indice].texto+". Cada cadastro no fim custa O(1) porque a lista guarda a referência à cauda.";
+        mover(linha,[{opacity:.4,transform:"translateX(-.5cqw)"},{opacity:1,transform:"none"}],360);
+      },indice*780));
+    }
+    return;
+  }
   const caixa = el("section", busca ? "overlay lista-visual lista-busca" : "overlay lista-visual");
   caixa.setAttribute("aria-label",busca ? "Busca sequencial pelo código 3" : "Algodão inserido depois de Soro");
   const trilho = el("div","trilho-lista");

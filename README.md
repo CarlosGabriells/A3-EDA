@@ -94,7 +94,7 @@ Considerando `n` produtos, cadastrar no fim custa **O(1)**. Buscar, listar e cal
 
 ### Slides animados
 
-Abra [A3-Slides-Animados.html](A3-Slides-Animados.html) em um navegador. O arquivo funciona sem servidor. Use as setas do teclado para avançar ou voltar, **Repetir animação** nos slides interativos e **Auto** para deixar os slides rodando. Nos slides **3 e 4**, acompanhe a inserção e a busca na lista. Nos slides **6 a 8**, veja a entrada de um bloco, a mudança de topo e a remoção da compra de soro. O [PDF](A3-Apresentacao-Farmacia.pdf) contém os mesmos 11 slides para leitura ou impressão.
+Abra [A3-Slides-Animados.html](A3-Slides-Animados.html) em um navegador. O arquivo funciona sem servidor. Use as setas do teclado para avançar ou voltar, **Repetir animação** nos slides interativos e **Auto** para deixar os slides rodando. No slide **3**, veja quatro estados da lista: vazia, com curativo, com soro e com algodão. O slide explica os campos `DADO` e `PRÓXIMO` e mostra o último nó apontando para `null`. No slide **4**, acompanhe a busca sequencial. Nos slides **6 a 8**, veja a entrada de um bloco, a mudança de topo e a remoção da compra de soro. O [PDF](A3-Apresentacao-Farmacia.pdf) contém a mesma sequência de 11 slides, com o novo diagrama estático no slide 3.
 
 ### Reprodução automática
 
