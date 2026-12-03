@@ -39,6 +39,11 @@ A página controla a rolagem vertical dentro de um limite de 1380 px. Resumo da 
 - Remoção da pilha: fade e deslocamento no eixo Y. Animações usam `transform` e `opacity` e não bloqueiam interação.
 - `prefers-reduced-motion` elimina deslocamentos, mantendo a ordem e a informação visível.
 - Controles têm área mínima de 40 px, foco visível, mensagens claras e estados que não dependem exclusivamente de cor. A demonstração pode avançar manualmente ou em reprodução automática.
+- Nos slides, as sequências didáticas usam etapas espaçadas em cerca de 1,3 s e transições de até 950 ms. O modo automático espera 9 s nos slides comuns e 18 s nos comparativos.
+- No gráfico de Big O, dois marcadores avançam de `n = 3` para `n = 100`: `O(1)` mantém o nível e `O(n)` sobe. A animação dura 2,6 s; com movimento reduzido, os marcadores aparecem diretamente no estado final.
+- O movimento revela apenas a etapa que ensina: busca destaca cada nó; inserção faz o nó novo chegar pela cauda; desfazer retira o topo e revela o estado anterior. Os comparativos percorrem a lista, contrastam índice conhecido com busca por código e mostram LIFO versus FIFO.
+- Com movimento reduzido, os slides mostram diretamente o estado final de cada demonstração e mantêm todas as explicações textuais. Não há movimento decorativo contínuo.
+- O catálogo beUI não pôde ser consultado nesta sessão por falha de resolução DNS. O comparativo usa animação sequencial própria, em CSS/WAAPI, sem adicionar dependência externa.
 
 ## 6. Referência de composição
 
