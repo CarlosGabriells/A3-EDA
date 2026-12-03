@@ -50,7 +50,7 @@ mvn test
 
 ## Apresentação
 
-Os dois arquivos ficam na raiz do repositório e têm 18 slides. O slide 12 anima o crescimento de `O(1)` e `O(n)`. Os slides 16 e 17 comparam lista, vetor, mapa, pilha, `ArrayDeque` e fila. O slide 18 encerra com agradecimento. Os links são relativos ao projeto e funcionam após cloná-lo:
+Os dois arquivos ficam na raiz do repositório e têm 17 slides. O slide 9 explica o cálculo da reposição de estoque. O slide 11 anima o crescimento de `O(1)` e `O(n)`. Os slides 15 e 16 comparam lista, vetor, mapa, pilha, `ArrayDeque` e fila. O slide 17 encerra com agradecimento. Os links são relativos ao projeto e funcionam após cloná-lo:
 
 - [Slides animados](./A3-Slides-Animados.html)
 - [Apresentação em PDF](./A3-Apresentacao-Farmacia.pdf)
